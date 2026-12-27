@@ -1,0 +1,43 @@
+# Python & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Model checkpoints and weights
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+
+# Logs & temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.venv/
+venv/
+
+# Local inputs, executions, exported files, credentials and personal notes
+/data/
+/results/
+/runs/
+/work/
+/outputs/
+*.csv
+!examples/*.csv
+.ruff_cache/
+.env
+.env.*
+*.pem
+*.key
+/docs/RESUME_GUIDE.md
+/private/
+*简历*
+*面试*
+*个人指南*
