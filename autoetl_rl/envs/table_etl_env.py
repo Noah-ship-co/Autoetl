@@ -18,6 +18,8 @@ import pandas as pd
 
 from autoetl_rl.envs._sandbox_worker import column_kind
 
+SCORING_VERSION = "v2-exact-integers"
+
 
 def extract_python_code(text: str) -> str:
     """Extract Python source from the last fenced ```python ... ``` block (or raw text)."""

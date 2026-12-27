@@ -116,3 +116,26 @@ def test_archive_reproduces_paired_counts_and_omits_raw_observations():
     assert (summary["wins"], summary["losses"]) == (20, 1)
     for path in root.glob("*/eval_*.json"):
         assert '"last_obs"' not in path.read_text(encoding="utf-8")
+
+
+def test_integer_ids_require_exact_values_while_floats_allow_rounding():
+    source = pd.DataFrame({"id": [100000, 2**53 + 1], "amount": [1.0, 2.0]})
+    reference = serialize_gold_df(source)
+    rounded = source.assign(amount=source.amount + 0.00001)
+    assert _check_gold_exact(rounded, reference)[0]
+    for index in source.index:
+        wrong_id = source.copy()
+        wrong_id.loc[index, "id"] += 1
+        assert not _check_gold_exact(wrong_id, reference)[0]
+    assert not _check_gold_exact(source.assign(id=["False", "invalid"]), reference)[0]
+
+
+def test_missing_reference_is_not_a_failed_model_attempt(tmp_path):
+    task = TableETLTask("example", "test", "heldout_real", "dirty.csv", "gold.json", "clean", "profile")
+    path = tmp_path / "tasks.json"
+    path.write_text(json.dumps([task.to_dict()]), encoding="utf-8")
+    with pytest.raises(FileNotFoundError, match="dirty.csv"):
+        evaluation.load_etl_tasks(str(path))
+    (tmp_path / "dirty.csv").write_text("x\n1", encoding="utf-8")
+    with pytest.raises(FileNotFoundError, match="gold.json"):
+        evaluation.load_etl_tasks(str(path))

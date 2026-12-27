@@ -33,7 +33,7 @@ from autoetl_rl.core.rollout_engine import (
     MultiTurnRolloutEngine,
     kv_cached_sample_batch,
 )
-from autoetl_rl.envs.table_etl_env import TableETLEnv, TableETLSandbox, TableETLTask
+from autoetl_rl.envs.table_etl_env import SCORING_VERSION, TableETLEnv, TableETLSandbox, TableETLTask
 from autoetl_rl.model_utils import (
     load_lora_causal_lm,
     load_lora_checkpoint,
@@ -79,7 +79,12 @@ def load_etl_tasks(json_path: str) -> list[TableETLTask]:
     base_dir = os.path.dirname(os.path.abspath(json_path))
     with open(json_path, encoding="utf-8") as f:
         raw = json.load(f)
-    return [TableETLTask.from_dict(d, base_dir=base_dir) for d in raw]
+    tasks = [TableETLTask.from_dict(d, base_dir=base_dir) for d in raw]
+    for task in tasks:
+        for path in (task.dirty_csv_path, task.gold_json_path):
+            if not os.path.isfile(path):
+                raise FileNotFoundError(f"Task {task.task_id} is missing an input or reference file: {path}")
+    return tasks
 
 
 def rollout_etl_tree_repair_batch(
@@ -230,6 +235,7 @@ def evaluate_etl_benchmark(
     if not tasks or min(max_turns, max_new_tokens, max_gpu_batch) < 1:
         raise ValueError("Evaluation requires tasks and positive turn, token and batch limits")
     eval_config = {
+        "scoring_version": SCORING_VERSION,
         "tag": tag,
         "seed": torch.initial_seed(),
         "model": getattr(model, "name_or_path", None),
@@ -244,7 +250,7 @@ def evaluate_etl_benchmark(
             cached = json.load(f)
         cached_summary = cached["summary"]
         if (
-            any(cached_summary[key] != value for key, value in eval_config.items() if key in cached_summary)
+            any(cached_summary.get(key) != value for key, value in eval_config.items())
             or [row["task_id"] for row in cached["records"]] != [task.task_id for task in tasks]
             or (
                 lora_path
@@ -402,6 +408,7 @@ def train_etl_rlvr(
         raise ValueError("Steps, group sizes, token limits and batch sizes must be positive")
 
     config = {
+        "scoring_version": SCORING_VERSION,
         "algo": algo,
         "seed": seed,
         "steps": steps,
@@ -429,7 +436,7 @@ def train_etl_rlvr(
     if os.path.exists(train_json_out):
         with open(train_json_out, encoding="utf-8") as f:
             cached = json.load(f)
-        if any(cached[key] != value for key, value in config.items() if key in cached):
+        if any(cached.get(key) != value for key, value in config.items()):
             raise ValueError("Cached training configuration differs. Choose another --run-tag or --out-dir")
         return cached
 

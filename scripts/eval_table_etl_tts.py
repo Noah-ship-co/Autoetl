@@ -19,6 +19,7 @@ import torch
 
 from autoetl_rl.core.rollout_engine import MultiTurnRolloutEngine, kv_cached_sample_batch
 from autoetl_rl.envs.table_etl_env import (
+    SCORING_VERSION,
     TableETLEnv,
     TableETLSandbox,
     TableETLTask,
@@ -320,6 +321,7 @@ def evaluate_blind_best_of_k(
         records, tag, max_turns, best_of_k, max_new_tokens, time.perf_counter() - start_time
     )
     summary.update(
+        scoring_version=SCORING_VERSION,
         seed=base_seed,
         model=getattr(model, "name_or_path", None),
         lora_paths=[os.path.basename(path) for path in lora_paths],

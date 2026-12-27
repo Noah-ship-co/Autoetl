@@ -6,6 +6,7 @@ import math
 import re
 import sys
 import traceback
+from decimal import Decimal, InvalidOperation
 
 import numpy as np
 import pandas as pd
@@ -83,7 +84,10 @@ def _check_contract(out_df, contract):
                 non_na = out_df[col].dropna()
                 if len(non_na) > 0 and not np.all(
                     np.isclose(
-                        non_na.to_numpy(dtype=float), np.round(non_na.to_numpy(dtype=float)), atol=1e-6
+                        non_na.to_numpy(dtype=float),
+                        np.round(non_na.to_numpy(dtype=float)),
+                        atol=1e-6,
+                        rtol=0.0,
                     )
                 ):
                     bad = non_na.head(4).tolist()
@@ -218,13 +222,23 @@ def _check_gold_exact(out_df, gold):
             if k == "bool":
                 if not isinstance(actual_value, (bool, np.bool_)) or bool(actual_value) != expected_value:
                     return False, f"cell_mismatch:{col}:row={row_index}"
-            elif k in ("int", "float"):
+            elif k == "int":
+                # Relative tolerance can accept a different primary key on every row.
                 try:
-                    gf = float(actual_value)
-                    ef = float(expected_value)
+                    integer_value = Decimal(str(actual_value))
+                except InvalidOperation:
+                    return False, f"cell_type_mismatch:{col}:row={row_index}"
+                if not integer_value.is_finite() or integer_value != expected_value:
+                    return False, f"cell_num_mismatch:{col}:row={row_index}"
+            elif k == "float":
+                if isinstance(actual_value, (bool, np.bool_)):
+                    return False, f"cell_type_mismatch:{col}:row={row_index}"
+                try:
+                    actual_number = float(actual_value)
+                    expected_number = float(expected_value)
                 except (TypeError, ValueError, OverflowError):
                     return False, f"cell_type_mismatch:{col}:row={row_index}"
-                if not math.isclose(gf, ef, rel_tol=1e-4, abs_tol=1e-4):
+                if not math.isclose(actual_number, expected_number, rel_tol=1e-4, abs_tol=1e-4):
                     return False, f"cell_num_mismatch:{col}:row={row_index}"
             else:
                 if str(actual_value) != str(expected_value):

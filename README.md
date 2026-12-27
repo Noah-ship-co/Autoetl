@@ -41,7 +41,7 @@ The example builder creates eight training and eight held-out tasks using synthe
 
 The historical training split contains 390 tasks derived from 25 source tables. The held-out split contains 85 tasks from 10 other tables. Its 40 industry tasks reuse the eight training templates on different source tables. The remaining 45 use slices of five Raha tables with separate specifications. Project reference programs generate the expected outputs.
 
-A prompt includes the shape, types, non-null counts and up to eight preview rows. The verifier checks the full result in row and column order, including missing values. Numeric comparisons use relative and absolute tolerances of `1e-4`. **Reference-guided** repair uses match status to decide when to stop. **Blind Best-of-4** generates and selects using execution results, public contracts and agreement between outputs. It scores against references after selection.
+A prompt includes the shape, types, non-null counts and up to eight preview rows. The verifier checks the full result in row and column order, including missing values. Current scoring compares integers exactly. Floating-point comparisons use relative and absolute tolerances of `1e-4`. **Reference-guided** repair uses match status to decide when to stop. **Blind Best-of-4** generates and selects using execution results, public contracts and agreement between outputs. It scores against references after selection.
 
 ### Archived Qwen2.5-Coder-7B evaluations
 
@@ -56,7 +56,7 @@ A prompt includes the shape, types, non-null counts and up to eight preview rows
 
 The last three runs allowed up to three turns per candidate and 800 new tokens per turn. Compared with the base run, the ensemble gained 20 tasks and lost one, a net gain of 19 tasks (22.35 percentage points). It solved two more tasks than the single-adapter run. The four ensemble slots used three distinct adapters, separate from the Stage 2 checkpoint. The chosen output passed the public contract on 84 tasks and matched the reference on 67.
 
-These results describe archived runs. Tasks share sources and templates, and multiple settings were evaluated on the same split. The 1.5B GRPO runs scored 22/85 and 4/85 with different seeds. Historical reference-guided crash and contract flags were partly inferred from feedback text. New runs use structured verdicts. The archive lacks some training histories, individual candidate outputs and checkpoints, so the aggregate scores can be checked but a full replay requires additional artifacts.
+These results describe archived runs whose numeric tolerance also applied to integer columns. Tasks share sources and templates, and multiple settings were evaluated on the same split. The 1.5B GRPO runs scored 22/85 and 4/85 with different seeds. Historical reference-guided crash and contract flags were partly inferred from feedback text. New runs use structured verdicts. The archive lacks some training histories, individual candidate outputs and checkpoints, so the aggregate scores can be checked but a full replay requires additional artifacts.
 
 ![Model scale and separate evaluation protocols](docs/figures/etl_scaling_15b_3b_7b.png)
 
